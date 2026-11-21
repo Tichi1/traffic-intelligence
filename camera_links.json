@@ -1,0 +1,171 @@
+{
+  "US 50 AT MD 202": {
+    "lat": 38.930313,
+    "lon": -76.89772,
+    "sensor_east": null,
+    "sensor_west": null,
+    "segment_east": {
+      "id": "10013d3f2dfc00a60069d33cc4235c0a",
+      "name": "US 50 East, District of Columbia to I-495"
+    },
+    "segment_west": {
+      "id": "a20040c92d0000a70069d33cc4235c0a",
+      "name": "US 50 West, I-495 to District of Columbia"
+    },
+    "weather_station": {
+      "id": "190",
+      "name": "US 50 E, prior to MD 410",
+      "km": 0.94
+    }
+  },
+  "US 50 AT I-97": {
+    "lat": 38.98482,
+    "lon": -76.57621,
+    "sensor_east": {
+      "id": "5c010679005f00ca0064d330c4235c0a",
+      "description": "US 50 West, at I-97",
+      "km": 0.0
+    },
+    "sensor_west": {
+      "id": "5c010679005f00ca0064d330c4235c0a",
+      "description": "US 50 West, at I-97",
+      "km": 0.0
+    },
+    "segment_east": {
+      "id": "b7003beb2df900a60069d33cc4235c0a",
+      "name": "US 50 East, I-97 to Bay Bridge"
+    },
+    "segment_west": {
+      "id": "53013e7f2dfe00a60069d33cc4235c0a",
+      "name": "US 50 West, Bay Bridge to I-97"
+    },
+    "weather_station": {
+      "id": "1129",
+      "name": "I-97 N prior to Hawkins Road",
+      "km": 3.77
+    }
+  },
+  "US 50 AT SANDY POINT WEST": {
+    "lat": 39.017776,
+    "lon": -76.409546,
+    "sensor_east": {
+      "id": "f60005c6002200550064d330c4235c0a",
+      "description": "US 50 East, prior to Oceanic Dr",
+      "km": 0.21
+    },
+    "sensor_west": {
+      "id": "f60005c6002200550064d330c4235c0a",
+      "description": "US 50 East, prior to Oceanic Dr",
+      "km": 0.21
+    },
+    "segment_east": {
+      "id": "b7003beb2df900a60069d33cc4235c0a",
+      "name": "US 50 East, I-97 to Bay Bridge"
+    },
+    "segment_west": {
+      "id": "53013e7f2dfe00a60069d33cc4235c0a",
+      "name": "US 50 West, Bay Bridge to I-97"
+    },
+    "weather_station": {
+      "id": "136",
+      "name": "WPL Pier 31",
+      "km": 3.15
+    }
+  },
+  "US 50 AT KENT NARROWS BRIDGE": {
+    "lat": 38.96975,
+    "lon": -76.24174,
+    "sensor_east": {
+      "id": "270006b700dc00db0063d330c4235c0a",
+      "description": "US 50 EAST PAST EXIT 41 MD 18 MAIN ST (EB)",
+      "km": 1.08
+    },
+    "sensor_west": {
+      "id": "270006b700dc00db0063d330c4235c0a",
+      "description": "US 50 EAST PAST EXIT 41 MD 18 MAIN ST (EB)",
+      "km": 1.08
+    },
+    "segment_east": {
+      "id": "770141682d3400a80069d33cc4235c0a",
+      "name": "US 50 East, Bay Bridge to MD 404"
+    },
+    "segment_west": {
+      "id": "65014b422d3e00a80069d33cc4235c0a",
+      "name": "US 50 West, MD 404 to Bay Bridge"
+    },
+    "weather_station": {
+      "id": "119",
+      "name": "US 50 at Kent Narrows Bridge",
+      "km": 0.8
+    }
+  },
+  "US 50 AT US 301 SPLIT": {
+    "lat": 38.981365,
+    "lon": -76.16857,
+    "sensor_east": null,
+    "sensor_west": {
+      "id": "66010a3000fa007e0064d330c4235c0a",
+      "description": "US WB 50, Prior to Exiting 45B, QA7.53 (L)",
+      "km": 1.01
+    },
+    "segment_east": {
+      "id": "770141682d3400a80069d33cc4235c0a",
+      "name": "US 50 East, Bay Bridge to MD 404"
+    },
+    "segment_west": {
+      "id": "65014b422d3e00a80069d33cc4235c0a",
+      "name": "US 50 West, MD 404 to Bay Bridge"
+    },
+    "weather_station": {
+      "id": "1112",
+      "name": "US 50 WB at Bloomingdale Road",
+      "km": 4.09
+    }
+  },
+  "US 50 AT MD 331": {
+    "lat": 38.772156,
+    "lon": -76.06053,
+    "sensor_east": null,
+    "sensor_west": null,
+    "segment_east": {
+      "id": "470142362d3500a80069d33cc4235c0a",
+      "name": "US 50 East, MD 404 to MD 322 (S. of Easton)"
+    },
+    "segment_west": {
+      "id": "c0004a9f2d3d00a80069d33cc4235c0a",
+      "name": "US 50 West, MD 322 (S. of Easton) to MD 404"
+    },
+    "weather_station": {
+      "id": "1132",
+      "name": "US 50E at MD 331",
+      "km": 0.07
+    }
+  },
+  "US 50 AT OC DRAWBRIDGE": {
+    "lat": 38.334236,
+    "lon": -75.09835,
+    "sensor_east": {
+      "id": "460008eb00e300c00060d330c4235c0a",
+      "description": "US 50 East Prior to OC Drawbridge",
+      "km": 0.01
+    },
+    "sensor_west": {
+      "id": "460008eb00e300c00060d330c4235c0a",
+      "description": "US 50 East Prior to OC Drawbridge",
+      "km": 0.01
+    },
+    "segment_east": {
+      "id": "830146692d3a00a80069d33cc4235c0a",
+      "name": "US 50 East, MD 90 to MD 528 Coastal Hwy"
+    },
+    "segment_west": {
+      "id": "190147fd2d3b00a80069d33cc4235c0a",
+      "name": "US 50 West, MD 528 Coastal Hwy to US 13"
+    },
+    "weather_station": {
+      "id": "153",
+      "name": "US 50 at OC Drawbridge RWIS",
+      "km": 0.1
+    }
+  }
+}

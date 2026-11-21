@@ -1,0 +1,27 @@
+# secrets — NEVER commit these
+.env
+config.py
+
+# data — too large for GitHub
+frames_raw/
+frames_all/
+jam_crops/
+compare_v3/
+view_check/
+data/
+*.csv
+
+# python
+__pycache__/
+*.pyc
+venv/
+*.egg-info/
+
+# mac
+.DS_Store
+
+# test artifacts
+*_text_patch.jpg
+frames_label/
+labeling_batch2/
+labeling_crops/
