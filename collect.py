@@ -13,6 +13,7 @@ from inference import get_model
 from cameras import CAMERAS
 from config import WEATHER_API_KEY, WEATHER_ZONES
 from database import get_connection
+from direction_check import is_camera_turned
 from sun_utils import is_daylight
 
 load_dotenv()
@@ -20,13 +21,15 @@ load_dotenv()
 # settings
 DAY_MINUTES = 15
 NIGHT_MINUTES = 40
-MODEL_ID = "route5-crops/2"          # v2: trained on day + night
-MODEL_VERSION = "rfdetr-m-v2-poly-med5"
+MODEL_ID = "route5-crops/3"              # v3: RF-DETR day+night+jams
+MODEL_VERSION = "rfdetr-v3"
 CONFIDENCE = 0.4
-VIEW_THRESHOLD = 0.4                 # below this in daylight = camera moved
-N_FRAMES = 5                         # photos per camera per cycle
-GAP_SECONDS = 2                      # time between those photos
+VIEW_THRESHOLD = 0.4                     # below this in daylight = camera moved
+N_FRAMES = 5                             # photos per camera per cycle
+GAP_SECONDS = 2                          # time between those photos
 TIMEOUT_MS = 15000
+
+SKIP_TURNED_CHECK = {"US 50 AT SANDY POINT WEST", "US 50 AT SANDY POINT EAST"}
 
 print("Loading model...")
 model = get_model(MODEL_ID, api_key=os.environ["ROBOFLOW_API_KEY"])
@@ -39,7 +42,7 @@ os.makedirs("frames_raw", exist_ok=True)
 POLYGONS = {cam: {d: sv.PolygonZone(polygon=np.array(p, np.int32),
                                     triggering_anchors=[sv.Position.BOTTOM_CENTER])
                   for d, p in dirs.items()}
-            for cam, dirs in json.load(open("polygons.json")).items()}
+            for cam, dirs in json.load(open("polygons_v3.json")).items()}
 
 
 def safe(name):
@@ -202,7 +205,18 @@ def collect_all_cameras():
             continue
 
         score = view_score(frames[0], camera["name"])
-        if day and score < VIEW_THRESHOLD:
+
+        # Turned-camera check (OCR + scene similarity)
+        if camera["name"] in SKIP_TURNED_CHECK:
+            turned, turn_reason = False, "skip-check"
+        else:
+            turned, turn_reason = is_camera_turned(frames[0], camera["name"], not day)
+
+        if turned:
+            status, total, dirs, keep = "turned", None, {"eastbound": None, "westbound": None}, frames[0]
+            counts, all_totals = {"car": None, "truck": None, "bus": None}, []
+            detail = {"kept": 1, "E": [], "W": []}
+        elif day and score < VIEW_THRESHOLD:
             status, total, dirs, keep = "moved", None, {"eastbound": None, "westbound": None}, frames[0]
             counts, all_totals = {"car": None, "truck": None, "bus": None}, []
             detail = {"kept": 1, "E": [], "W": []}
@@ -220,13 +234,16 @@ def collect_all_cameras():
 
         notes = (f"cars={counts['car']}, trucks={counts['truck']}, buses={counts['bus']}, "
                  f"frames={len(frames)}, per_frame={all_totals}, kept=f{detail['kept']}, "
-                 f"per_frame_E={detail['E']}, per_frame_W={detail['W']}")
+                 f"per_frame_E={detail['E']}, per_frame_W={detail['W']}, "
+                 f"turn_check={turn_reason}")
         cur.execute(INSERT, base + (total,) + when + (notes,) + wx +
                     (day, MODEL_VERSION, status, score, dirs["eastbound"], dirs["westbound"]))
         conn.commit()                     # save each camera right away
 
         spread = f" [{min(all_totals)}-{max(all_totals)}]" if all_totals else ""
-        if status == "ok":
+        if status == "turned":
+            print(f"⚠️ TURNED ({turn_reason}), not counted")
+        elif status == "ok":
             print(f"✅ {total} vehicles (E {dirs['eastbound']} / W {dirs['westbound']}){spread} view {score:.2f}")
         elif status == "night":
             print(f"🌙 {total} vehicles (E {dirs['eastbound']} / W {dirs['westbound']}){spread} view {score:.2f}")

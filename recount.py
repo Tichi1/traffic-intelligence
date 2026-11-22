@@ -15,6 +15,7 @@ Progress is printed to screen and saved to recount_log.csv.
 Safe to interrupt and re-run — skips rows already updated (model_version='rfdetr-v3').
 """
 
+
 import glob
 import json
 import os
@@ -45,9 +46,9 @@ LOG_FILE      = "recount_log.csv"
 # Scene similarity threshold: above this → definitely normal, skip OCR
 SCENE_OK_THRESHOLD  = 0.60
 # Below this → definitely turned even without OCR
-SCENE_BAD_THRESHOLD = 0.40
+SCENE_BAD_THRESHOLD = 0.15
 
-# ── load config ───────────────────────────────────────────────────────────────
+#load config 
 ZONES = json.load(open("zones.json"))
 NIGHT_MASKS = json.load(open("night_masks.json")) if os.path.exists("night_masks.json") else {}
 POLYGONS = {cam: {d: sv.PolygonZone(polygon=np.array(p, np.int32),
@@ -57,18 +58,20 @@ POLYGONS = {cam: {d: sv.PolygonZone(polygon=np.array(p, np.int32),
 
 CAMERA_NAMES = {cam["name"] for cam in CAMERAS}
 
+SKIP_TURNED_CHECK = {"US 50 AT SANDY POINT WEST", "US 50 AT SANDY POINT EAST"}
+
 
 def safe(name):
     return name.replace(" ", "_").replace(".", "").replace("/", "-")
 
 
-# ── model ─────────────────────────────────────────────────────────────────────
+#model
 print("Loading model v3...")
 model = get_model(MODEL_ID, api_key=os.environ["ROBOFLOW_API_KEY"])
 print("✅ Model loaded\n")
 
 
-# ── night mask ────────────────────────────────────────────────────────────────
+# night mask
 def apply_night_mask(crop, camera_name):
     m = NIGHT_MASKS.get(camera_name)
     if isinstance(m, dict):
@@ -80,7 +83,7 @@ def apply_night_mask(crop, camera_name):
     return crop
 
 
-# ── count one frame ───────────────────────────────────────────────────────────
+#  count one frame
 def count_frame(frame, camera_name, night):
     x, y, w, h = ZONES[camera_name]
     crop = frame[y:y + h, x:x + w].copy()
@@ -98,7 +101,7 @@ def count_frame(frame, camera_name, night):
     return total, dirs
 
 
-# ── median across 5 frames ────────────────────────────────────────────────────
+# median across 5 frames
 def median_count(frames, camera_name, night):
     results = [count_frame(f, camera_name, night) for f in frames]
     totals  = [r[0] for r in results]
@@ -109,29 +112,30 @@ def median_count(frames, camera_name, night):
     return E, W, target, k
 
 
-# ── turned-camera check (histogram first, OCR only if needed) ─────────────────
+# turned-camera check (histogram first, OCR only if needed) 
 def check_turned(frame, camera_name, night):
     """
     Returns (turned: bool, reason: str)
-    Fast path: histogram similarity.
-      > 0.60 → definitely normal (skip OCR)
-      < 0.40 → definitely turned (skip OCR)
-      0.40-0.60 → uncertain → run OCR to confirm
+    OCR first (definitive when it works), histogram fallback.
     """
-    sim = scene_similarity(frame, camera_name, night)
-
-    if sim >= SCENE_OK_THRESHOLD:
-        return False, f"sim={sim:.2f} ok"
-
-    if sim < SCENE_BAD_THRESHOLD:
-        return True, f"sim={sim:.2f} turned (no OCR needed)"
-
-    # Uncertain zone — use OCR to confirm
+    # Try OCR first, it's the most reliable signal
     turned, reason = is_camera_turned(frame, camera_name, night)
-    return turned, f"sim={sim:.2f} ocr→{reason}"
+    
+    # If OCR read something, trust it completely
+    if "OCR=" in reason and "unreadable" not in reason:
+        return turned, reason
+    
+    # OCR failed — use scene similarity as fallback
+    sim = scene_similarity(frame, camera_name, night)
+    
+    if sim < SCENE_BAD_THRESHOLD:
+        return True, f"OCR=unreadable sim={sim:.2f} turned"
+    
+    # Can't determine — assume normal (fail-safe)
+    return False, f"OCR=unreadable sim={sim:.2f} assume-ok"
 
 
-# ── DB update ─────────────────────────────────────────────────────────────────
+# DB update
 UPDATE_NORMAL = """
     UPDATE camera_observations
     SET vehicle_count    = %s,
@@ -159,7 +163,7 @@ UPDATE_TURNED = """
 """
 
 
-# ── main loop ─────────────────────────────────────────────────────────────────
+# main loop 
 conn = get_connection()
 cur  = conn.cursor()
 
@@ -214,7 +218,10 @@ for d in date_dirs:
             continue
 
         # Turned-camera check on frame 1 (representative)
-        turned, reason = check_turned(frames[0], cam, night)
+        if cam in SKIP_TURNED_CHECK:
+            turned, reason = False, "skip-check"
+        else:
+            turned, reason = check_turned(frames[0], cam, night)
 
         if turned:
             cur.execute(UPDATE_TURNED,
