@@ -255,7 +255,7 @@ def collect_all_cameras():
     conn.close()
 
 
-# ---------- Scheduler ----------
+# scheduler
 if __name__ == "__main__":
     print(f"⏰ Every {DAY_MINUTES} min from 5am to 10pm, {NIGHT_MINUTES} min from 10pm to 5am. "
           f"{N_FRAMES} photos per camera (all saved in frames_all/), median count. Ctrl+C to stop.")
@@ -270,3 +270,5 @@ if __name__ == "__main__":
             except Exception as e:
                 print(f"⚠️ Cycle failed: {e}")
         time.sleep(30)
+        
+        
