@@ -1,0 +1,255 @@
+{
+  "production": [
+    {
+      "name": "US 50 AT MD 202",
+      "location": "DC Side",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "high"
+    },
+    {
+      "name": "US 50 AT I-97",
+      "location": "Bay Bridge",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "high"
+    },
+    {
+      "name": "US 50 AT SANDY POINT WEST",
+      "location": "Bay Bridge",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "high"
+    },
+    {
+      "name": "US 50 AT KENT NARROWS BRIDGE",
+      "location": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "high"
+    },
+    {
+      "name": "US 50 AT US 301 SPLIT",
+      "location": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "high"
+    },
+    {
+      "name": "US 50 AT MD 331",
+      "location": "Eastern Shore",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "high"
+    },
+    {
+      "name": "US 50 AT OC DRAWBRIDGE",
+      "location": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000",
+      "tier": "low"
+    }
+  ],
+  "candidates": {
+    "US 50 AT MD 410": {
+      "zone": "DC Side",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT LOTTSFORD VISTA RD": {
+      "zone": "DC Side",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT CHURCH RD": {
+      "zone": "DC Side",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E OF US 301/MD 3": {
+      "zone": "DC Side",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT EX 16 DAVIDSONVILLE RD": {
+      "zone": "DC Side",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E. OF RUTLAND RD": {
+      "zone": "Bay Bridge",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 2 - Ex 23": {
+      "zone": "Bay Bridge",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT Ex 24 MD 70 Rowe Blvd": {
+      "zone": "Bay Bridge",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT Ex. 27 MD 2": {
+      "zone": "Bay Bridge",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT SANDY POINT WEST": {
+      "zone": "Bay Bridge",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT KENT NARROWS (other)": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 W OF US 301 SPLIT": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT US 301 SPLIT": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT BLOOMINGDALE RD": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 213": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 331": {
+      "zone": "Eastern Shore",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E OF MD 565 TRAPPE TWR": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 731 VIENNA TWR": {
+      "zone": "Eastern Shore",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 W OF SALISBURY": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E AT MD 90": {
+      "zone": "Eastern Shore",
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 611": {
+      "zone": "Eastern Shore",
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT KENT NARROWS BRIDGE": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 8 E OF BAY": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT SANDY POINT": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E. OF SEVERN RIV": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 404 WYE MILLS TWR": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT I-97": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT US 301/MD 3": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT SIXTY FOOT RD": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT US 13 SALISBURY BYPASS": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E. OF I-95/495": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 E OF ST MARGARETS": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT RACETRACK RD": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 322 EASTON TWR": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT US 113": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT OC DRAWBRIDGE": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT MD 202": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT SANDY POINT EAST": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT KENT NARROWS BRIDGE (new)": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US 50 AT OC DRAWBRIDGE (new)": {
+      "zone": null,
+      "server": null,
+      "feed_id": "0000000000000000000000000000"
+    }
+  }
+}

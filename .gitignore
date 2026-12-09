@@ -1,6 +1,7 @@
 # secrets — NEVER commit these
 .env
 config.py
+camera_feeds.json
 
 # data — too large for GitHub
 frames_raw/
@@ -41,3 +42,6 @@ videos/
 logfile
 *.mp4
 *.pt
+test.jpg
+/polygons_preview.jpg
+/zones_preview.jpg

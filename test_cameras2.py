@@ -1,26 +1,28 @@
+"""Quick recheck of a few cameras whose feed IDs MDOT seemed to have
+reassigned (Sandy Point, Kent Narrows, OC Drawbridge all had more than one
+feed_id show up across different scrapes of the CHART camera list).
+"""
 import requests
 
-CAMERAS = [
-    ("US 50 AT SANDY POINT EAST", "490171da00d7006f0062d336c4235c0a"),
-    ("US 50 AT SANDY POINT WEST", "3200f6fe0080000b005dd336c4235c0a"),
-    ("US 50 AT KENT NARROWS BRIDGE", "bb008726001e0030006ad336c4235c0a"),
-    ("US 50 AT OC DRAWBRIDGE", "da00a4ca005e004e006ad336c4235c0a"),
-]
+from feeds import candidate_cameras
 
-SERVERS = [
-    "https://strmr3.sha.maryland.gov/rtplive/{}/playlist.m3u8",
-    "https://strmr5.sha.maryland.gov/rtplive/{}/playlist.m3u8",
-]
+NAMES = {
+    "US 50 AT SANDY POINT EAST",
+    "US 50 AT SANDY POINT WEST",
+    "US 50 AT KENT NARROWS BRIDGE (new)",
+    "US 50 AT OC DRAWBRIDGE (new)",
+}
 
-for name, feed_id in CAMERAS:
-    for server in SERVERS:
-        url = server.format(feed_id)
+for cam in candidate_cameras():
+    if cam["name"] not in NAMES:
+        continue
+    for url in cam["urls"]:
         try:
             response = requests.get(url, timeout=5)
             if response.status_code == 200:
-                print(f"✅ {name} → {url}")
+                print(f"✅ {cam['name']} → {url}")
                 break
-        except:
+        except requests.RequestException:
             pass
     else:
-        print(f"❌ {name}")
+        print(f"❌ {cam['name']}")
