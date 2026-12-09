@@ -1,18 +1,18 @@
 """
+
 Build the training table for the congestion model.
 
-Sources (all counted with model v2 + direction polygons + night masks):
-  - counts_v3                : backfilled single photos, Oct 18 -> Nov 7 5:44pm
-  - camera_observations      : live rows with model_version 'rfdetr-m-v2-poly-med5'
-                               (median of 5 photos) after the backfill
-Weather comes from camera_observations (same camera, same second).
+Source: camera_observations rows with model_version 'rfdetr-v3' only
+  - Nov 13 -> Nov 21 : old 5-photo cycles re-counted by recount.py
+  - Nov 22 -> now    : live rows from collect.py (v3 + polygons_v3 + turned check)
+Older v1/v2 data is left out on purpose so all counts come from the same model.
 
 Keeps day rows with camera_status 'ok' and night rows with status 'night'
-(moved cameras and missing frames are dropped). is_daylight is kept as a column.
-Output: data/dataset.csv
+(turned / moved cameras and missing frames are dropped). is_daylight is kept as a column.
+Output: data/dataset.csv and data/hourly.csv
 Run again any time to refresh with the newest data.
-"""
 
+"""
 
 import json # read files
 import os # create files
@@ -33,24 +33,15 @@ conn = get_connection()
 # 5 cols of weather
 WEATHER = "temperature, weather_condition, rain_mm, humidity, wind_speed"
 
-# table of pandas dataframes. all cameras. re count of old photos with new model
-backfill = pd.read_sql(f"""
-    SELECT v.camera_location AS camera, v.timestamp, v.camera_status, v.is_daylight,
-           v.vehicle_count, v.eastbound_count, v.westbound_count,
-           v.cars, v.trucks, v.buses, {", ".join("o." + c.strip() for c in WEATHER.split(","))}
-    FROM counts_v3 v
-    LEFT JOIN camera_observations o
-      ON o.camera_location = v.camera_location
-     AND date_trunc('second', o.timestamp) = v.timestamp
-""", conn)
 
-# new photos. from 7 november
+
+# all v3 rows: recounted history (Nov 13-21) + live collect (Nov 22 on)
 live = pd.read_sql(f"""
     SELECT camera_location AS camera, date_trunc('second', timestamp) AS timestamp,
            camera_status, is_daylight, vehicle_count, eastbound_count, westbound_count,
            notes, {WEATHER}
     FROM camera_observations
-    WHERE model_version = 'rfdetr-m-v2-poly-med5'
+    WHERE model_version = 'rfdetr-v3'
 """, conn)
 conn.close()
 
@@ -62,17 +53,8 @@ for col, i in (("cars", 0), ("trucks", 1), ("buses", 2)):
 live = live.drop(columns="notes")
 
 
-# group by camera(time it) and timestamp, keeping the last row (the median of 5 photos is taken at the same second)
-last_backfilled = backfill.groupby("camera")["timestamp"].max() # time of last photo from last camera
-live = live[live["timestamp"] > live["camera"].map(last_backfilled).fillna(pd.Timestamp.min)] # filter if it belongs to the last backfilled photo or not
-
-
-# backfill 1 pgoto, new mthod 5 median
-
-backfill["source"] = "backfill_single" # backfill is from the old single-photo counts
-live["source"] = "live_median5" # live is from the new median-of-5 counts
-df = pd.concat([backfill, live], ignore_index=True) # put tables together
-df["timestamp"] = pd.to_datetime(df["timestamp"]) # connect into timestamp type
+df = live  # only one table now: all v3 rows
+df["timestamp"] = pd.to_datetime(df["timestamp"])  # make sure it's a real date-time
 
 #  Keep usable rows only
 before = len(df) 

@@ -44,6 +44,12 @@ POLYGONS = {cam: {d: sv.PolygonZone(polygon=np.array(p, np.int32),
                   for d, p in dirs.items()}
             for cam, dirs in json.load(open("polygons_v3.json")).items()}
 
+# low-res (352x240) zones + polygons for the cameras CHART downgraded in Dec 2026
+ZONES_LOW = json.load(open("zones_lowres.json"))
+POLYGONS_LOW = {cam: {d: sv.PolygonZone(polygon=np.array(p, np.int32),
+                                        triggering_anchors=[sv.Position.BOTTOM_CENTER])
+                      for d, p in dirs.items()}
+                for cam, dirs in json.load(open("polygons_lowres.json")).items()}
 
 def safe(name):
     return name.replace(" ", "_").replace(".", "").replace("/", "-")
@@ -123,7 +129,8 @@ def apply_night_mask(crop, camera_name):
 
 
 def count_vehicles(frame, camera_name, night=False):
-    x, y, w, h = ZONES[camera_name]
+    low = frame.shape[:2] == (240, 352) and camera_name in ZONES_LOW   # downgraded camera?
+    x, y, w, h = (ZONES_LOW if low else ZONES)[camera_name]
     crop = frame[y:y + h, x:x + w].copy()
     if night:
         crop = apply_night_mask(crop, camera_name)
@@ -133,7 +140,7 @@ def count_vehicles(frame, camera_name, night=False):
     # a vehicle counts if its bottom-center (wheels) is inside a direction polygon
     directions = {"eastbound": None, "westbound": None}
     in_any = np.zeros(len(det), dtype=bool)
-    for d, zone in POLYGONS.get(camera_name, {}).items():
+    for d, zone in (POLYGONS_LOW if low else POLYGONS).get(camera_name, {}).items():
         inside = zone.trigger(det)
         directions[d] = int(inside.sum())
         in_any |= inside
@@ -235,7 +242,7 @@ def collect_all_cameras():
         notes = (f"cars={counts['car']}, trucks={counts['truck']}, buses={counts['bus']}, "
                  f"frames={len(frames)}, per_frame={all_totals}, kept=f{detail['kept']}, "
                  f"per_frame_E={detail['E']}, per_frame_W={detail['W']}, "
-                 f"turn_check={turn_reason}")
+                f"turn_check={turn_reason}, res={frames[0].shape[1]}x{frames[0].shape[0]}")
         cur.execute(INSERT, base + (total,) + when + (notes,) + wx +
                     (day, MODEL_VERSION, status, score, dirs["eastbound"], dirs["westbound"]))
         conn.commit()                     # save each camera right away

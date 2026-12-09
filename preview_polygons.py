@@ -4,7 +4,7 @@ import numpy as np
 from cameras import CAMERAS
 
 zones = json.load(open("zones.json"))
-polygons = json.load(open("polygons.json"))
+polygons = json.load(open("polygons_v3.json"))
 COLORS = {"eastbound": (0, 160, 0), "westbound": (200, 80, 160)}   # green / purple
 
 def safe(name):

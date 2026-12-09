@@ -57,7 +57,7 @@ ABBREV = {
 
 # Similarity threshold: below this → scene is too different → TURNED
 # 0.0 = totally different, 1.0 = identical. 0.5 is a safe cutoff.
-SIMILARITY_THRESHOLD = 0.5
+SIMILARITY_THRESHOLD = 0.15
 
 
 # reference image cache
