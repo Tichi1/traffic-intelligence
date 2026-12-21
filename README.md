@@ -1,86 +1,97 @@
 # US 50 Traffic Intelligence
 
-**Author:** Tiziano Chialva · Senior Capstone (CS + Data Science), Washington College · advised by Dr. Poulsen
+Tiziano Chialva · Senior Capstone, CS + Data Science, Washington College · Advisor: Dr. Poulsen
 
-**Status: active, ongoing work.** This is my senior thesis, not a finished product — parts of it (the forecasting especially) are still being figured out. Code and numbers below are current as of early December.
+**Work in progress.** This is my senior thesis and I'm still building it. Numbers below are from December 2026.
 
-Counts and classifies traffic in both directions at 7 points along US 50 in Maryland, from DC out to Ocean City, using the state's own public highway cameras. No sensors of my own — just cameras MDOT already has pointed at the road, read every few minutes.
+The idea: count traffic in both directions at 7 spots on US 50 in Maryland, from DC to Ocean City, using the highway cameras the state already has. No sensors of my own. Then use that history to predict traffic.
 
-## What it actually does
-
-1. Pulls a handful of photos from each camera every 15 minutes (40 at night, since there's less to see) — `collect.py`
-2. Runs a custom-trained detector on each photo to count vehicles going each direction
-3. Masks out the headlight blowout on the oncoming side at night, so it doesn't start "seeing" cars that aren't there — `night_mask.py`
-4. Checks that each camera hasn't been bumped or turned (MDOT does this more than you'd think) using OCR on the on-screen direction label plus a scene comparison as backup — `direction_check.py`
-5. Matches each camera to MDOT's own speed sensors and travel-time segments, so the counts can be checked against an independent source — `pair_cameras.py`
-6. Tries to forecast counts and speeds ahead of time from the history it's built up — `forecast.py`
-
-Everything lands in Postgres. `find_jams.py` and `recount.py` are for digging into specific incidents after the fact.
-
-| Direction zones, all 7 cameras | Detections across all 7, 4 times of day |
+| Direction zones on all 7 cameras | Detections at 4 times of day |
 |---|---|
-| ![Direction polygons](assets/polygons_preview.jpg) | ![Camera detections over a day](assets/zones_preview.jpg) |
+| ![Direction polygons](assets/polygons_preview.jpg) | ![Detections over a day](assets/zones_preview.jpg) |
 
-Camera images courtesy of the [Maryland Department of Transportation](https://chart.maryland.gov) CHART system.
+Camera images from the [Maryland Department of Transportation](https://chart.maryland.gov) CHART system.
 
-## Why these 7 cameras
+## How it works
 
-MDOT's CHART system lists 21 cameras on this corridor; I confirmed 31 working streams (some cameras serve more than one stream). I picked 7 after manually checking every view over a couple of days in October, weighing three things:
+Every 15 minutes during the day (every 40 at night), `collect.py` goes through the 7 cameras and:
 
-- **Spacing** — one camera per segment that actually matters: DC (MD 202) → Annapolis (I-97) → the Bay Bridge (Sandy Point) → Kent Island (Kent Narrows) → the 301 split → the Easton area (MD 331) → Ocean City (the drawbridge).
-- **View quality** — a clean, stable shot of the actual travel lanes. Most of these cameras are 640×480 and a lot of them are obstructed, pointed at the wrong thing, or basically unusable for counting.
-- **Labeling cost** — every extra camera means another ~25 hand-labeled crops, its own masking zone, and its own direction polygons. 7 was about the limit of what I could label properly on top of classes.
+1. Takes 5 photos from the live stream.
+2. Runs my vehicle detector on them and counts cars, trucks and buses going east and west, using a polygon for each direction.
+3. At night, masks the side of the road where oncoming headlights wash out the image, so glare doesn't get counted as cars (`night_mask.py`).
+4. Checks that the camera wasn't turned to face somewhere else. MDOT operators move them a lot. It reads the direction label on screen with OCR and compares the scene to a reference (`direction_check.py`).
+5. Saves the counts to PostgreSQL with the weather at that moment.
 
-The other ~24 stayed as backups (I-95/495, St. Margarets, the second Sandy Point feed, etc.) in case one of the 7 goes down for good.
+It runs 24/7 on a Google Cloud VM. I moved it there after MDOT started blocking my laptop's IP.
 
-## The detector (v3)
+I also pair each camera with MDOT's own speed sensors and travel-time segments (`pair_cameras.py`), so I have something independent to compare against.
 
-RF-DETR (`rfdetr-medium`), trained on Roboflow:
+## Why 7 cameras
 
-- 276 hand-labeled images (194 train / 50 valid / 32 test), 3x augmentation on the training split → 664 training examples
-- Classes: car, truck, bus
-- Runs at confidence 0.4, one box per vehicle
+CHART lists 21 cameras on this road, and I found 31 working streams (some cameras have more than one). In October I went through all of them and picked 7 based on:
 
-`compare_v3.py` checks v3 against the older v2 model on a set of saved jam photos — mostly photos v3 was trained on, so that comparison favors v3; the only fair numbers there are the 5 photos Roboflow marked as the held-out test split.
+- **Spacing:** one per stretch that matters. DC (MD 202), Annapolis (I-97), the Bay Bridge (Sandy Point), Kent Island (Kent Narrows), the 301 split, Easton (MD 331), Ocean City (the drawbridge).
+- **View:** a clear, stable shot of the lanes. A lot of them are blocked, blurry or pointed at the wrong thing.
+- **Labeling time:** each camera needs its own hand-labeled crops, crop zone and direction polygons. 7 was what I could do well alongside classes.
 
-**Open item:** `hand_count.py` lets me manually recount a sample and compare against the model, but the saved results so far are against v2, not v3, and don't cover the lower-res cameras added after December 1. Re-running that against v3 is still on my list — I don't want to put a number here I haven't actually checked.
+The rest are backups. The audit scripts that narrowed them down are `check_all_streams.py`, `test_cameras.py` and `camera_audit.py`.
 
-## Forecasting — early and, honestly, not a clear win yet
+## The detector
 
-I have about 3 weeks of clean data (Nov 13–Dec 8, including Thanksgiving week), tested on the last week (Dec 2–8). I compared a gradient-boosting model with lagged features against a simple baseline (average for that camera, hour, and weekday/weekend):
+RF-DETR (medium), trained in Roboflow on crops I labeled myself. Classes: car, truck, bus. Counting uses confidence 0.4.
 
-| Target | Best so far | Result |
+- **v3** (November): 276 labeled images, day, night and traffic jams.
+- **v4** (December, current): 437 labeled images. In December CHART dropped three of my cameras to 352×240 (Kent Narrows on Dec 1, US 301 Split and MD 331 on Dec 7), and v3 had never seen images that small. I added 161 crops, mostly from those three cameras, and retrained. `compare_v3_v4.py` compares both models on the same test photos.
+
+Still to do: `hand_count.py` checks the model against my own manual counts, but I've only run it against an older model. I need to redo it for v4 before I report an accuracy number.
+
+## Things that broke and what I did
+
+- **Cameras getting turned.** Counts would quietly go wrong when an operator turned a camera. That's why the direction check exists. Rows from a turned or moved camera are marked and left out.
+- **Rain and fog.** The "camera moved" check was flagging normal rainy views as moved, so good data was being thrown away. I lowered the threshold and `recount_moved.py` went back and recounted those rows.
+- **Lower resolution.** When CHART downgraded three cameras, the detector got worse on them. That's what v4 is for. Those cameras also needed their zones and polygons redrawn (`redraw_lowres_one.py`).
+
+## Forecasting (early)
+
+With about 3 weeks of clean data (Nov 13 to Dec 8, Thanksgiving included), tested on Dec 2 to 8, I compared a gradient boosting model with lag features against a simple baseline: the average for that camera, hour and weekday/weekend.
+
+| What I predicted | Winner | Result |
 |---|---|---|
-| Vehicle count | Baseline (MAE 0.72) | Model: 0.76 — no win |
-| East/west counts | Baseline | No win |
-| Speed, eastbound | Baseline | No win |
-| Speed, westbound | Model (MAE 1.90 vs. 2.04) | ~7% better |
+| Vehicle count | Baseline | MAE 0.72 vs 0.76 for the model |
+| East / west counts | Baseline | |
+| Speed eastbound | Baseline | |
+| Speed westbound | Model | MAE 1.90 vs 2.04, about 7% better |
 
-Before I fixed a data issue, the model looked 13% better overall — turned out one camera (Kent Narrows) was stuck reporting 0, which is trivially easy to predict and was dragging the error down. Once I caught and fixed that, most of the model's edge disappeared. With only 3 weeks of data, camera + hour + weekday/weekend already explains most of what's predictable; there isn't much signal left over for a more complex model to pick up yet. More data should change this.
+At first the model looked 13% better. Then I found that Kent Narrows had been stuck at 0 for a while, which is easy to predict and made the model look good. After fixing that, most of the gain was gone. With 3 weeks of data, camera plus hour plus day type already explains most of it. I'll rerun this with more data.
 
-## Setup
+## Next
+
+Counting from short video clips instead of only photos (`flow.py`). It records 15 seconds, tracks each vehicle with ByteTrack, and counts the ones that actually cross the road, which should be closer to real traffic flow than counting cars in a still photo.
+
+## Running it
 
 ```bash
-cp config.example.py config.py          # fill in your own weather/DB values
-cp camera_feeds.example.json camera_feeds.json   # fill in real MDOT feed IDs
-echo 'export ROBOFLOW_API_KEY=your_key_here' >> ~/.zshrc && source ~/.zshrc
+cp config.example.py config.py                    # weather API key and database
+cp camera_feeds.example.json camera_feeds.json    # MDOT camera feed IDs
+export ROBOFLOW_API_KEY=your_key_here
+python3 collect.py
 ```
 
-Then `python3 collect.py` to start pulling frames, or open any of the other scripts directly — most are one-off tools (labeling, auditing, backfilling) rather than a pipeline you run end to end.
+Most of the other scripts are one-off tools for labeling, auditing or fixing old rows, not steps you run every time.
 
-## Repo layout
+## Main files
 
-| File(s) | What it's for |
+| File | What it does |
 |---|---|
-| `collect.py` | Main loop: pulls frames, detects, counts, writes to Postgres |
-| `cameras.py`, `feeds.py` | The 7 production cameras and candidate-camera lookup (feed IDs live in a gitignored `camera_feeds.json`, not in git) |
-| `direction_check.py`, `night_mask.py` | Turned-camera detection, night headlight masking |
-| `pair_cameras.py`, `chart_feeds.py` | Matches cameras to MDOT's own speed sensors / travel-time segments |
-| `find_jams.py`, `recount.py` | Investigate a specific slowdown after the fact |
-| `hand_count.py`, `compare_v3.py`, `review_counts.py` | Manual validation against the model |
-| `forecast.py` | Forecasting experiments (see above) |
-| `build_dataset.py`, `make_crops.py`, `make_night_crops.py` | Pull and prep frames for labeling in Roboflow |
-| `check_all_streams.py`, `test_cameras.py`, `test_cameras2.py` | The camera audit that narrowed 31 streams down to 7 |
-| `define_zones.py`, `define_polygons.py`, `redo_zone.py` | Click-based tools for setting each camera's crop zone / direction polygons |
+| `collect.py` | Main loop: photos, detection, counts, database |
+| `cameras.py`, `feeds.py` | The 7 cameras. Feed IDs are in `camera_feeds.json`, which isn't in git |
+| `direction_check.py`, `night_mask.py` | Turned-camera check, night headlight mask |
+| `pair_cameras.py`, `chart_feeds.py` | Match cameras to MDOT speed sensors and travel-time segments |
+| `forecast.py` | Forecasting experiments |
+| `flow.py` | Counting from video clips (in progress) |
+| `build_dataset.py`, `make_crops.py`, `make_crops_v4.py` | Pick and crop photos for labeling |
+| `hand_count.py`, `compare_v3.py`, `compare_v3_v4.py` | Checking the model |
+| `recount.py`, `recount_v4.py`, `recount_moved.py`, `find_jams.py` | Fix or re-check saved rows |
+| `define_zones.py`, `define_polygons.py`, `redraw_lowres_one.py` | Draw each camera's crop zone and direction polygons |
 
-Raw frames, clips, and the `.env`/`config.py`/`camera_feeds.json` secrets stay off GitHub (see `.gitignore`) — they're either too large, rebuildable, or not meant to be public.
+Photos, video clips, datasets, `config.py` and `camera_feeds.json` stay off GitHub (see `.gitignore`).
