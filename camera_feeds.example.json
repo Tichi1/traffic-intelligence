@@ -251,5 +251,39 @@
       "server": null,
       "feed_id": "0000000000000000000000000000"
     }
+  },
+  "audit": {
+    "SANDY_POINT_WEST": {
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "KENT_NARROWS_OTHER": {
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "KENT_NARROWS_CURRENT": {
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "W_OF_US_301_SPLIT": {
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "US_301_SPLIT": {
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "BLOOMINGDALE_RD": {
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "MD_331": {
+      "server": "strmr5",
+      "feed_id": "0000000000000000000000000000"
+    },
+    "TRAPPE": {
+      "server": "strmr3",
+      "feed_id": "0000000000000000000000000000"
+    }
   }
 }
