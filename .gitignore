@@ -42,6 +42,11 @@ videos/
 logfile
 *.mp4
 *.pt
+
 test.jpg
 /polygons_preview.jpg
 /zones_preview.jpg
+crops_v4/
+v4_dataset/
+*_backup.json
+sandy_timeline.jpg

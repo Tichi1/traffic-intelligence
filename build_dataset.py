@@ -41,7 +41,7 @@ live = pd.read_sql(f"""
            camera_status, is_daylight, vehicle_count, eastbound_count, westbound_count,
            notes, {WEATHER}
     FROM camera_observations
-    WHERE model_version = 'rfdetr-v3'
+    WHERE model_version = 'rfdetr-v4'
 """, conn)
 conn.close()
 
@@ -108,7 +108,12 @@ events["group"] = None # new column to classify events into incident/congestion/
 # classify events into incident/congestion/closure
 events.loc[(events["kind"] == "incident") & etype.isin(["Incident", "Disabled Vehicle Event"]), "group"] = "incident"
 events.loc[(events["kind"] == "incident") & (etype == "Congestion Event"), "group"] = "congestion"
-events.loc[(events["kind"] == "closure") & lanes.str.contains("closed"), "group"] = "closure"
+# closure = a traffic line closed (shoulder-only closures barely affect traffic)
+# and temporary: works that last 7+ days are part of the usual pattern, not news
+dur = pd.to_datetime(events["last_seen"]) - pd.to_datetime(events["first_seen"])
+events.loc[(events["kind"] == "closure")
+           & lanes.str.contains("traffic lane") & lanes.str.contains("closed")
+           & (dur < pd.Timedelta(days=7)), "group"] = "closure"
 events = events[events["group"].notna()]
 conn.close()
 for t in (spot, seg): # go through the tables and convert timestamp to datetime

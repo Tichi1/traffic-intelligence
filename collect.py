@@ -15,16 +15,21 @@ from config import WEATHER_API_KEY, WEATHER_ZONES
 from database import get_connection
 from direction_check import is_camera_turned
 from sun_utils import is_daylight
+import flow
+
 
 load_dotenv()
 
 # settings
 DAY_MINUTES = 15
 NIGHT_MINUTES = 40
-MODEL_ID = "route5-crops/3"              # v3: RF-DETR day+night+jams
-MODEL_VERSION = "rfdetr-v3"
+MODEL_ID = "route5-crops/4"               # v4: v3 + 161 crops low-res/December
+MODEL_VERSION = "rfdetr-v4"
 CONFIDENCE = 0.4
-VIEW_THRESHOLD = 0.4                     # below this in daylight = camera moved
+VIEW_THRESHOLD = 0.2               # below this in daylight = camera moved
+VIDEO = True              # False = photos only (quick off switch if video causes problems)
+CLIP_SECONDS = 15
+KEEP_CLIP_HOUR = 12       # keep one sample clip per camera per day (noon cycle); delete the rest
 N_FRAMES = 5                             # photos per camera per cycle
 GAP_SECONDS = 2                          # time between those photos
 TIMEOUT_MS = 15000
@@ -182,6 +187,47 @@ INSERT = """
 """
 
 
+INSERT_FLOW = """
+    INSERT INTO camera_flow (camera_location, timestamp, eastbound_flow, westbound_flow,
+        eastbound_line, westbound_line, clip_seconds, resolution, is_night,
+        model_version, status, notes)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+"""
+
+
+def count_video(camera, now, night, cur, conn):
+    """Record a short clip, count vehicles crossing each direction, save one camera_flow row.
+    Any failure is saved with status 'no_stream' or 'error', so the photo cycle keeps going."""
+    name = camera["name"]
+    os.makedirs("clips", exist_ok=True)
+    path = f"clips/{safe(name)}_{now:%Y%m%d_%H%M%S}.mp4"
+    row = dict(e=None, w=None, el=None, wl=None, secs=None, res=None, status="ok", notes=None)
+    try:
+        n, size = flow.record(camera["stream_url"], path, CLIP_SECONDS)
+        if not n:
+            row["status"] = "no_stream"
+        else:
+            low = size == (240, 352) and name in ZONES_LOW
+            box = (ZONES_LOW if low else ZONES)[name]
+            polygons = (POLYGONS_LOW if low else POLYGONS)[name]
+            mask = (lambda c: apply_night_mask(c, name)) if night else None
+            by_line, by_track, secs = flow.count_flow(path, model, box, polygons, mask)
+            row.update(e=by_track.get("eastbound"), w=by_track.get("westbound"),
+                       el=by_line.get("eastbound"), wl=by_line.get("westbound"),
+                       secs=secs, res=f"{size[1]}x{size[0]}")
+    except Exception as ex:
+        row.update(status="error", notes=str(ex)[:200])
+    finally:
+        keep = now.hour == KEEP_CLIP_HOUR and now.minute < 15
+        if os.path.exists(path) and not keep:
+            os.remove(path)            # clips are big: keep only the daily sample
+    cur.execute(INSERT_FLOW, (name, now, row["e"], row["w"], row["el"], row["wl"], row["secs"],
+                              row["res"], night, MODEL_VERSION, row["status"], row["notes"]))
+    conn.commit()
+    return row
+
+
+
 # one collection cycle for all cameras
 def collect_all_cameras():
     print(f"\n📷 Collecting at {datetime.now():%Y-%m-%d %H:%M:%S}")
@@ -211,13 +257,20 @@ def collect_all_cameras():
             print("❌ no frame")
             continue
 
-        score = view_score(frames[0], camera["name"])
+                # best of the 5 photos: rain or glare can spoil one photo, not usually all five
+        score = max(view_score(f, camera["name"]) for f in frames)
 
         # Turned-camera check (OCR + scene similarity)
         if camera["name"] in SKIP_TURNED_CHECK:
             turned, turn_reason = False, "skip-check"
         else:
             turned, turn_reason = is_camera_turned(frames[0], camera["name"], not day)
+            if turned:                     # second chance: try the other photos before giving up
+                for f in frames[1:]:
+                    t, r = is_camera_turned(f, camera["name"], not day)
+                    if not t:
+                        turned, turn_reason = False, f"{r} (later photo)"
+                        break
 
         if turned:
             status, total, dirs, keep = "turned", None, {"eastbound": None, "westbound": None}, frames[0]
@@ -256,6 +309,14 @@ def collect_all_cameras():
             print(f"🌙 {total} vehicles (E {dirs['eastbound']} / W {dirs['westbound']}){spread} view {score:.2f}")
         else:
             print(f"⚠️ camera moved / no video (view {score:.2f}), not counted")
+            
+        # video: only when the photos say the camera view is good
+        if VIDEO and status in ("ok", "night"):
+            v = count_video(camera, now, not day, cur, conn)
+            if v["status"] == "ok":
+                print(f"      🎥 flow E {v['e']} / W {v['w']}  ({v['secs']:.0f} s)")
+            else:
+                print(f"      🎥 video {v['status']} {v['notes'] or ''}")
 
     conn.commit()
     cur.close()

@@ -54,6 +54,10 @@ print(f"Got {len(frames)} frames, running the model...")
 x, y, w, h = ZONES[CAM]
 out_tmp = f"videos/_tmp.mp4"
 writer = None
+
+t0 = time.time() # start timing the model
+
+
 for i, frame in enumerate(frames, 1):
     crop = frame[y:y + h, x:x + w].copy()
     det = sv.Detections.from_inference(model.infer(crop, confidence=CONFIDENCE)[0])
@@ -88,6 +92,10 @@ for i, frame in enumerate(frames, 1):
     if i % 50 == 0:
         print(f"  {i}/{len(frames)}")
 writer.release()
+
+secs = time.time() - t0 # stop timing the model
+
+print(f"⏱ Model: {secs:.1f}s for {len(frames)} frames = {secs / len(frames) * 1000:.0f} ms per frame")
 
 # 3. Convert to H.264 so it plays everywhere (QuickTime, browsers, slides)
 out = f"videos/{safe(CAM)}_{datetime.now():%Y%m%d_%H%M}_conf{CONFIDENCE}.mp4"
