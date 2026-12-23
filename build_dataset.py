@@ -62,7 +62,7 @@ for col, i in (("cars", 0), ("trucks", 1), ("buses", 2)):
 live = live.drop(columns="notes")
 
 
-df = live  # only one table now: all v3 rows
+df = live  # only one table now: all v4 rows
 df["timestamp"] = pd.to_datetime(df["timestamp"])  # make sure it's a real date-time
 
 # join the video: vehicles per minute that crossed each direction's line
