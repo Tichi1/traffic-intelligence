@@ -5,6 +5,8 @@ Reads data/hourly.csv (made by build_dataset.py) and, for each target:
   avg_count, avg_east, avg_west     (vehicles in view, hourly average)
   speed_east, speed_west            (mph, only hours where the speed comes from a
                                      spot sensor at the camera, the reliable source)
+  flow_east, flow_west              (vehicles/min crossing each direction, from 15 s video
+                                     clips; Dec 15 on)
 trains on older days and tests on the most recent days, which the model never sees.
 
 Compares:
@@ -40,6 +42,8 @@ TARGETS = {
     "avg_west":   {"test_days": 7, "unit": "vehicles"},
     "speed_east": {"test_days": 3, "unit": "mph", "source": "speed_source_east"},
     "speed_west": {"test_days": 3, "unit": "mph", "source": "speed_source_west"},
+    "flow_east":  {"test_days": 3, "unit": "vehicles/min"},   # video, Dec 15 on
+    "flow_west":  {"test_days": 3, "unit": "vehicles/min"},
 }
 CALENDAR = ["cam", "hour", "day_of_week", "is_weekend", "is_holiday", "holiday_window",
             "daylight_share", "temperature", "humidity", "wind_speed", "rain_mm"]
