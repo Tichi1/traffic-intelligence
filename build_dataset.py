@@ -35,7 +35,7 @@ WEATHER = "temperature, weather_condition, rain_mm, humidity, wind_speed"
 
 
 
-# all v3 rows: recounted history (Nov 13-21) + live collect (Nov 22 on)
+# all v4 rows (Nov 13 on, re-counted by recount_v4.py)
 live = pd.read_sql(f"""
     SELECT camera_location AS camera, date_trunc('second', timestamp) AS timestamp,
            camera_status, is_daylight, vehicle_count, eastbound_count, westbound_count,
@@ -43,6 +43,15 @@ live = pd.read_sql(f"""
     FROM camera_observations
     WHERE model_version = 'rfdetr-v4'
 """, conn)
+
+# video flow (Dec 15 on): one row per camera per cycle, same timestamp as its photo row
+flow = pd.read_sql("""
+    SELECT camera_location AS camera, date_trunc('second', timestamp) AS timestamp,
+           eastbound_flow, westbound_flow, clip_seconds
+    FROM camera_flow
+    WHERE status = 'ok' AND model_version = 'rfdetr-v4' AND clip_seconds > 0
+""", conn)
+
 conn.close()
 
 # there is no ol for cars/trucks/buses in the live table, so we extract them from the notes text
@@ -55,6 +64,14 @@ live = live.drop(columns="notes")
 
 df = live  # only one table now: all v3 rows
 df["timestamp"] = pd.to_datetime(df["timestamp"])  # make sure it's a real date-time
+
+# join the video: vehicles per minute that crossed each direction's line
+flow["timestamp"] = pd.to_datetime(flow["timestamp"])
+flow["flow_east"] = flow["eastbound_flow"] / flow["clip_seconds"] * 60
+flow["flow_west"] = flow["westbound_flow"] / flow["clip_seconds"] * 60
+df = df.merge(flow[["camera", "timestamp", "flow_east", "flow_west"]],
+              on=["camera", "timestamp"], how="left")
+print(f"Rows with video flow (Dec 15 on): {df['flow_east'].notna().sum()}")
 
 #  Keep usable rows only
 before = len(df) 
@@ -116,6 +133,7 @@ events.loc[(events["kind"] == "closure")
            & (dur < pd.Timedelta(days=7)), "group"] = "closure"
 events = events[events["group"].notna()]
 conn.close()
+
 for t in (spot, seg): # go through the tables and convert timestamp to datetime
     t["timestamp"] = pd.to_datetime(t["timestamp"])
 
@@ -215,6 +233,9 @@ hourly = (df.groupby(["camera", "hour_start"])
             .agg(avg_count=("vehicle_count", "mean"),
                  avg_east=("eastbound_count", "mean"),
                  avg_west=("westbound_count", "mean"),
+                 flow_east=("flow_east", "mean"),
+                 flow_west=("flow_west", "mean"),
+                 video_clips=("flow_east", "count"),
                  snapshots=("vehicle_count", "size"),
                  daylight_share=("is_daylight", "mean"),
                  temperature=("temperature", "mean"),
