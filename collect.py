@@ -2,6 +2,7 @@ import json
 import os
 import time
 from datetime import datetime
+import glob
 
 import cv2
 import numpy as np
@@ -29,7 +30,7 @@ CONFIDENCE = 0.4
 VIEW_THRESHOLD = 0.2               # below this in daylight = camera moved
 VIDEO = True              # False = photos only (quick off switch if video causes problems)
 CLIP_SECONDS = 15
-KEEP_CLIP_HOUR = 12       # keep one sample clip per camera per day (noon cycle); delete the rest
+KEEP_CLIP_HOURS = (7, 8, 12, 16, 17, 19, 20, 22)   # dawn, rush, noon, late day, dusk, night x3
 N_FRAMES = 5                             # photos per camera per cycle
 GAP_SECONDS = 2                          # time between those photos
 TIMEOUT_MS = 15000
@@ -218,9 +219,11 @@ def count_video(camera, now, night, cur, conn):
     except Exception as ex:
         row.update(status="error", notes=str(ex)[:200])
     finally:
-        keep = now.hour == KEEP_CLIP_HOUR and now.minute < 15
+        # keep the first clip of each KEEP_CLIP_HOURS hour per camera; delete the rest
+        same_hour = [p for p in glob.glob(f"clips/{safe(name)}_{now:%Y%m%d_%H}*") if p != path]
+        keep = now.hour in KEEP_CLIP_HOURS and not same_hour
         if os.path.exists(path) and not keep:
-            os.remove(path)            # clips are big: keep only the daily sample
+            os.remove(path)
     cur.execute(INSERT_FLOW, (name, now, row["e"], row["w"], row["el"], row["wl"], row["secs"],
                               row["res"], night, MODEL_VERSION, row["status"], row["notes"]))
     conn.commit()
